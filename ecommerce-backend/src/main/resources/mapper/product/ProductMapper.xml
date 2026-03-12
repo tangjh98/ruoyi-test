@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.ecommerce.product.mapper.ProductMapper">
+
+    <resultMap type="com.ruoyi.ecommerce.product.entity.Product" id="ProductResult">
+        <id property="productId" column="product_id"/>
+        <result property="categoryId" column="category_id"/>
+        <result property="title" column="title"/>
+        <result property="subtitle" column="subtitle"/>
+        <result property="mainImage" column="main_image"/>
+        <result property="description" column="description"/>
+        <result property="price" column="price"/>
+        <result property="marketPrice" column="market_price"/>
+        <result property="stock" column="stock"/>
+        <result property="sales" column="sales"/>
+        <result property="status" column="status"/>
+        <result property="createdTime" column="created_time"/>
+        <result property="updatedTime" column="updated_time"/>
+        <result property="categoryName" column="category_name"/>
+    </resultMap>
+
+    <!-- 分页查询商品列表 (带分类名称) -->
+    <select id="selectProductList" resultMap="ProductResult">
+        SELECT
+            p.product_id,
+            p.category_id,
+            p.title,
+            p.subtitle,
+            p.main_image,
+            p.description,
+            p.price,
+            p.market_price,
+            p.stock,
+            p.sales,
+            p.status,
+            p.created_time,
+            p.updated_time,
+            c.name as category_name
+        FROM ecy_product p
+        LEFT JOIN ecy_category c ON p.category_id = c.category_id
+        <where>
+            <if test="productName != null and productName != ''">
+                AND p.title LIKE CONCAT('%', #{productName}, '%')
+            </if>
+            <if test="categoryId != null">
+                AND p.category_id = #{categoryId}
+            </if>
+            <if test="status != null">
+                AND p.status = #{status}
+            </if>
+        </where>
+        ORDER BY p.created_time DESC
+    </select>
+
+    <!-- 查询商品详情 (带分类名称) -->
+    <select id="selectProductDetail" resultMap="ProductResult">
+        SELECT
+            p.product_id,
+            p.category_id,
+            p.title,
+            p.subtitle,
+            p.main_image,
+            p.images,
+            p.description,
+            p.price,
+            p.market_price,
+            p.stock,
+            p.sales,
+            p.status,
+            p.created_time,
+            p.updated_time,
+            c.name as category_name
+        FROM ecy_product p
+        LEFT JOIN ecy_category c ON p.category_id = c.category_id
+        WHERE p.product_id = #{productId}
+    </select>
+
+    <!-- 根据分类 ID 查询商品 -->
+    <select id="selectProductsByCategory" resultMap="ProductResult">
+        SELECT
+            product_id,
+            category_id,
+            title,
+            subtitle,
+            main_image,
+            price,
+            market_price,
+            stock,
+            sales,
+            status,
+            created_time,
+            updated_time
+        FROM ecy_product
+        WHERE category_id = #{categoryId}
+          AND status = 1
+        ORDER BY sales DESC
+    </select>
+
+    <!-- 查询热销商品排行 -->
+    <select id="selectSalesRanking" resultMap="ProductResult">
+        SELECT
+            product_id,
+            category_id,
+            title,
+            subtitle,
+            main_image,
+            price,
+            market_price,
+            stock,
+            sales,
+            status,
+            created_time,
+            updated_time
+        FROM ecy_product
+        WHERE status = 1
+        ORDER BY sales DESC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 更新商品销量 -->
+    <update id="updateSales">
+        UPDATE ecy_product
+        SET sales = sales + #{quantity}
+        WHERE product_id = #{productId}
+    </update>
+
+    <!-- 查询上架商品数量 -->
+    <select id="countOnShelf" resultType="Integer">
+        SELECT COUNT(*)
+        FROM ecy_product
+        WHERE status = 1
+    </select>
+
+    <!-- 根据 SKU ID 查询商品 -->
+    <select id="selectProductBySkuId" resultMap="ProductResult">
+        SELECT DISTINCT
+            p.product_id,
+            p.category_id,
+            p.title,
+            p.subtitle,
+            p.main_image,
+            p.description,
+            p.price,
+            p.market_price,
+            p.stock,
+            p.sales,
+            p.status,
+            p.created_time,
+            p.updated_time
+        FROM ecy_product p
+        INNER JOIN ecy_sku s ON p.product_id = s.product_id
+        WHERE s.sku_id = #{skuId}
+        LIMIT 1
+    </select>
+
+</mapper>
